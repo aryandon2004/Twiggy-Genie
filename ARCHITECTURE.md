@@ -99,7 +99,7 @@ flowchart TD
     M --> C[Commerce safety and confirmation checks]
 ```
 
-The hosted model used for the verified benchmark was `openai/gpt-oss-20b` via Groq. A parsing function is the only tool in its LLM request. It receives the user's food-ordering text and parsing schema, not catalogue descriptions, bearer tokens, confirmation IDs or mutation privileges. The provider client is configured with a 12-second HTTP timeout per request.
+The remote LLM provider used for the reference local benchmark and public deployment was `openai/gpt-oss-20b` via Groq. A parsing function is the only tool in its LLM request. It receives the user's food-ordering text and parsing schema, not catalogue descriptions, bearer tokens, confirmation IDs or mutation privileges. The provider client is configured with a 12-second HTTP timeout per request.
 
 - The locally recognized dish, cuisine, restaurant, explicit budget, ETA, spice, rating and diet take precedence when present. Parsed and locally identified allergen exclusions are combined. Locally detected quantities other than the default, meal/light preferences, and sufficiently specified intent are retained.
 - Diet-style cuisine labels such as Jain or vegetarian are discarded as cuisine filters. A broad category label duplicated into the specific-dish field (for example `dessert` alongside `Desserts`) is cleared when the local parser has no named dish. The strict named-dish filter is otherwise unchanged.
@@ -107,7 +107,7 @@ The hosted model used for the verified benchmark was `openai/gpt-oss-20b` via Gr
 - Diagnostic logs contain error type, HTTP status and API error type/code rather than raw prompts or secrets. Evaluation supports `EVAL_PAUSE_SECONDS` to space scenarios. HTTP 429 does **not** initiate an unbounded retry or automatic delay in production; the current agent falls back locally.
 - Confirmation handling and ordering remain code-driven. An affirmative reply to an alternative creates a fresh preview; it cannot double as checkout confirmation. An amendment makes earlier approval stale. Model output cannot bypass the server's diet, allergen, city, budget, owner and revision checks.
 
-The final live evaluation recorded 40 initial requests in LLM mode, no local fallback, and three recovery attempts in the terminal log. This demonstrates the tested run's reliability, not a guarantee against future provider outages, hallucinations or rate limits.
+The reference local live-LLM evaluation recorded 40 initial requests in LLM mode, no local fallback, and three recovery attempts in the terminal log. The public hosted runs later recorded 16/40 and 3/40 initial requests in LLM mode respectively; fallback maintained the same measured task-success rate. This demonstrates the tested run's reliability, not a guarantee against future provider outages, hallucinations or rate limits.
 
 ## 5. ETA and order simulator
 
@@ -136,4 +136,31 @@ Scope limitations: one restaurant per cart; no payment or real logistics; local 
 - test_mcp.py: official SDK transport, tool schemas, unauthorized requests, auth, direct allergen/diet and closed/in-city traps, injection suppression, hard budgets, isolation, forged/replayed/expired/stale/wrong-owner confirmations, high-value acknowledgement, cancellation and simulator lifecycle.
 - test_agent.py: end-to-end real MCP usage from Genie including quantity changes, swap, stale preview, explicit assent, duplicate yes, high-value second confirmation, and read-only alternative requiring acceptance.
 - test_recommendations.py: regression coverage for catalogue gaps, named-dish diet conflicts, relevant alternatives, separate high-value approval, and meal/ETA intent parsing. audit_catalogue.py reports zero-match cases independently of the evaluator.
-- evaluate.py: all 40 organizer intents with a fresh test user, strict success expectations, actual order verification after preview and user yes, violation counts, MCP calls, elapsed wall time and estimated LLM cost. See eval_results_llm_final.json for each final live outcome and EVALUATION.md for interpretation. A previous deterministic local benchmark is recorded in eval_results.json. The final evaluator supports --ids for targeted tests, --limit for the full sample, --base-url for a hosted server, and EVAL_PAUSE_SECONDS for pacing; it reports parser-mode counts and higher-precision estimated cost. The inter-scenario delay is excluded from measured chat-turn latency. The current CI runs deterministic checks without an external LLM key; deployment and public HTTPS validation remain pending.
+- evaluate.py: all 40 organizer intents with a fresh test user, strict success expectations, actual order verification after preview and user yes, violation counts, MCP calls, elapsed wall time and estimated LLM cost. See eval_results_llm_final.json for each final live outcome and EVALUATION.md for interpretation. A previous deterministic local benchmark is recorded in eval_results.json. The final evaluator supports --ids for targeted tests, --limit for the full sample, --base-url for a hosted server, and EVAL_PAUSE_SECONDS for pacing; it reports parser-mode counts and higher-precision estimated cost. The inter-scenario delay is excluded from measured chat-turn latency. The configured CI runs deterministic checks without an external LLM key; the GitHub Actions run associated with commit `8c59a55` succeeded. Deployment and public HTTPS validation were subsequently completed, as detailed below.
+
+## 8. Public deployment and operational trade-offs
+
+The application is deployed at [twiggy-genie-yv44.onrender.com](https://twiggy-genie-yv44.onrender.com/) as a Docker web service. Render terminates public HTTPS and forwards application traffic to Uvicorn; the agent's official MCP SDK client calls the same MCP adapter over internal loopback. The configured public origin is used by the SDK host/origin security settings. The public MCP endpoint is `https://twiggy-genie-yv44.onrender.com/mcp`.
+
+```mermaid
+flowchart LR
+    U[Browser or MCP client] -->|HTTPS| R[Render service]
+    R --> F[FastAPI and MCP server]
+    F --> A[Genie agent]
+    A -->|Internal HTTP MCP| F
+    A -. optional typed parsing .-> G[Groq API]
+    F --> D[(SQLite in container)]
+    F --> C[Bundled original catalogue]
+```
+
+Public verification included health status, demo-token issuance, discovery of all eight typed tools and an authenticated structured `view_cart` response. Three hosted smoke scenarios and two 40-intent hosted runs used the deployed service. See [EVALUATION.md](EVALUATION.md#9-hosted-validation-and-evaluation) for exact mode distribution, outcomes and timing.
+
+| Trade-off | Current design | Follow-up |
+| --- | --- | --- |
+| Data persistence | SQLite on a free ephemeral container; catalogue can be reseeded | Durable PostgreSQL or persistent storage |
+| Provider rate limits | Local parser fallback; evaluator supports pacing | Request admission control, quota-aware backoff and monitoring |
+| Demo accessibility | Self-service synthetic test accounts using the evaluation-token route | Restrict demo issuance outside evaluation; strengthen auth and limit public usage |
+| Availability | Free instance can sleep, cold-start or be suspended under workspace limits | Production hosting with appropriate capacity and health monitoring |
+| User confirmation | Server validates one-time preview capability; Genie controls explicit dialogue confirmation | First-party signed approval UI for stronger human-presence guarantees |
+
+The app remains a synthetic commerce prototype. No actual order is sent to a restaurant, and no money is collected. The public demo does not guarantee model availability, database durability or production uptime.

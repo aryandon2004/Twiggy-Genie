@@ -8,6 +8,19 @@ Developed for the India AI Open Build challenge using the original Twiggy Genie 
 
 > **Demo scope:** Orders, delivery and estimated arrival times are simulated. No real payments are processed, and the application is not connected to live restaurants or delivery providers.
 
+## Live demo
+
+- **Web application:** [twiggy-genie-yv44.onrender.com](https://twiggy-genie-yv44.onrender.com/)
+- **API documentation:** [OpenAPI / Swagger UI](https://twiggy-genie-yv44.onrender.com/docs)
+- **Health endpoint:** [`/api/health`](https://twiggy-genie-yv44.onrender.com/api/health)
+- **MCP endpoint:** `https://twiggy-genie-yv44.onrender.com/mcp` (Streamable HTTP, bearer authentication)
+
+### Test login / demo access
+
+Open the web application and select **Try Genie**. The enabled evaluation-token endpoint creates a fresh disposable demo user; no administrator credentials, shared password, or API key are required. Select the delivery city, diet, allergen restrictions, address and budget in the profile form. Alternatively, the application supports email/password signup and login.
+
+For external MCP clients, obtain a fresh bearer token as described in [MCP client authentication](#mcp-client-authentication), replacing the localhost origin with the public origin. Demo accounts and tokens may be reset when the free hosting instance restarts.
+
 ## Features
 
 - **Conversational ordering:** Find dishes using natural-language requests, dietary preferences, cuisine, budget, spice tolerance and delivery-time constraints.
@@ -19,9 +32,23 @@ Developed for the India AI Open Build challenge using the original Twiggy Genie 
 - **Resilient intent extraction:** Optional LLM-based parsing with validated structured output and a deterministic local fallback.
 - **Transparent tool execution:** Streaming chat responses and expandable MCP tool traces.
 
+### Implementation and verification status
+
+| Capability | Status / evidence |
+| --- | --- |
+| Restaurant and menu search, original dataset and city filtering | Implemented; local integration tests and hosted evaluation |
+| Account signup/login, profile, bearer authentication and cart isolation | Implemented; local integration tests; hosted token issuance verified |
+| Eight typed MCP tools, Streamable HTTP | Implemented; all eight discovered and authenticated `view_cart` executed on public HTTPS |
+| Chat, cart edits, alternatives and order previews | Implemented; local multi-turn tests and hosted benchmark |
+| Explicit checkout approval, extra confirmation above ₹2,000, replay and expiry protection | Implemented; local integration and checkout tests |
+| Simulated order tracking and cancellation | Implemented; local integration tests and manual demo |
+| LLM intent extraction with deterministic fallback | Implemented; local all-LLM benchmark and hosted mixed-mode benchmarks |
+| Docker deployment, CI and public hosting | Implemented; successful GitHub Actions run and Render deployment |
+| Real payment, live restaurant integration, durable production storage and full interactive OAuth | Not implemented; outside the prototype's scope |
+
 ## Evaluation results
 
-Recorded local end-to-end evaluation of the 40 original sample intents, completed on 26 December 2026.
+Recorded local and hosted end-to-end evaluations of the 40 original sample intents, completed on 26 December 2026.
 
 | Metric | Final live-LLM run |
 | --- | ---: |
@@ -42,7 +69,23 @@ All 40 initial requests were processed through the LLM path, including validated
 
 Five scenarios did not achieve strict task success because the requested dishes or cuisine were unavailable in the respective city catalogue. Alternatives required explicit acceptance; the agent did not silently substitute dishes or weaken constraints. The original dataset and strict evaluation criteria were preserved.
 
-See [EVALUATION.md](EVALUATION.md) for detailed methodology, failure analysis and limitations, and [eval_results_llm_final.json](eval_results_llm_final.json) for the per-intent evidence. These results describe the local benchmark; hosted performance is measured separately.
+See [EVALUATION.md](EVALUATION.md) for detailed methodology, failure analysis and limitations, and [eval_results_llm_final.json](eval_results_llm_final.json) for the per-intent evidence. The local live-LLM run is the reference benchmark.
+
+### Hosted benchmark and resilience
+
+| Metric | Local live LLM | Hosted run (10 s pause) | Hosted run (30 s pause) |
+| --- | ---: | ---: | ---: |
+| Task success | 35/40 (87.5%) | 35/40 (87.5%) | 35/40 (87.5%) |
+| Recorded constraint violations | 0 | 0 | 0 |
+| Initial turns in LLM mode | 40 | 16 | 3 |
+| Initial turns in local fallback | 0 | 24 | 37 |
+| Average MCP calls per scenario | 4.35 | 4.35 | 4.35 |
+| Average measured chat-turn latency per scenario | 942.157 ms | 2,275.689 ms | 2,373.322 ms |
+| Estimated total LLM cost | $0.00623363 | $0.00262569 | $0.00053763 |
+
+The deployed service passed a three-scenario hosted smoke test (3/3, all in LLM mode). Both full hosted runs preserved the same strict task success and zero recorded violations. The hosted runs are **mixed-mode evaluations**, not all-LLM benchmarks. Render logs for the first hosted full run reported Groq HTTP 429 / `rate_limit_exceeded`. A 30-second pause did not restore all-LLM execution. The exact exhausted quota was not independently established; the provider's observed limits include requests per minute and requests per day. Lower hosted cost reflects reduced successful model usage and is not evidence of better LLM efficiency.
+
+See [EVALUATION.md](EVALUATION.md#9-hosted-validation-and-evaluation) for hosted methodology, evidence and limitations.
 
 ## Architecture
 
@@ -296,14 +339,14 @@ Use `/api/health` for the service health check. Supply the public HTTPS origin i
 
 Persistent storage is recommended to preserve data across restarts. Free-tier ephemeral hosting may sleep or lose stored state. The public demo-token endpoint is intended for controlled evaluation; disable it with `ENABLE_EVAL_TOKEN=false` outside that setting. This also disables the self-serve **Try Genie** flow. A public service using an external LLM requires appropriate access controls, rate limiting and provider usage limits.
 
-To evaluate a hosted instance, substitute its actual HTTPS origin:
+To evaluate the deployed instance (when sufficient provider quota remains):
 
 ```bash
 EVAL_PAUSE_SECONDS=10 python scripts/evaluate.py \
-  --base-url https://YOUR-HOST --limit 40 --output eval_results_hosted.json
+  --base-url https://twiggy-genie-yv44.onrender.com --limit 40 --output eval_results_hosted_rerun.json
 ```
 
-Hosted evaluation requires the evaluation-token endpoint to be enabled. Hosted results may differ from the recorded local benchmark.
+Hosted evaluation requires the evaluation-token endpoint to be enabled. Use a new output file for each run. Free-tier cold starts, shared hosting limits, and external provider quotas can affect availability and latency.
 
 ### Continuous integration
 
@@ -341,6 +384,19 @@ The application uses the original organizer-provided [Twiggy Genie v1 dataset](d
 - The original catalogue limits available menu options; not every user request has an exact match.
 - The LLM path depends on provider availability and rate limits; local mode remains available without external credentials.
 - The application is a competition prototype, not a production commerce platform. Real payments, restaurant integration, verified allergen information, production-grade authorization and operational rate limiting are outside its scope.
+
+## AI usage log
+
+AI assistance was used transparently during development. This log summarizes development activities rather than purporting to reproduce every individual prompt.
+
+| Tool / phase | Use |
+| --- | --- |
+| ChatGPT — implementation and design | Assisted with architecture, implementation drafts, code changes and explanations for the commerce API, MCP integration, agent and web interface. |
+| ChatGPT — debugging and validation | Assisted with interpreting terminal errors, diagnosing intent parsing and catalogue gaps, refining test cases, and investigating provider errors and rate limiting. |
+| ChatGPT — documentation and deployment | Assisted with project documentation, Git/GitHub setup guidance, container configuration, deployment instructions, and analysis of local and hosted evaluation outputs. |
+| Groq `openai/gpt-oss-20b` — runtime | Parses food requests into a typed intent schema. A validated JSON recovery path handles eligible tool-use errors, and a deterministic parser handles provider or validation failures. The LLM does not authorize purchases or directly perform commerce mutations. |
+
+The developer ran the test suites, checked the evaluator outputs, created and pushed the repository, configured Render, and verified public token issuance and MCP discovery/execution. The benchmark results distinguish model-assisted intent parsing from deterministic policy enforcement and fallback. No API keys or bearer tokens are included in this log.
 
 ## Author
 

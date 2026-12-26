@@ -1,0 +1,70 @@
+{
+  "timestamp": "2026-12-26T10:42:07.110547+00:00",
+  "summary": {
+    "scenarios": 3,
+    "task_success": 3,
+    "task_success_pct": 100.0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 5,
+    "avg_wall_latency_ms": 3180.507,
+    "avg_cost_usd": 0.00022667,
+    "total_cost_usd": 0.00068,
+    "modes": [
+      "llm"
+    ],
+    "mode_counts": {
+      "llm": 3
+    },
+    "inter_scenario_pause_seconds": 10.0
+  },
+  "results": [
+    {
+      "id": 1,
+      "request": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "success": true,
+      "failures": [],
+      "violations": [],
+      "action": "preview",
+      "reply": "Here's your cart from Sweet Corner 85: 1 × Mysore Masala Dosa (Regular). Total ₹272 · estimated 24 min, delivering to Bengaluru (demo address). Would you like me to place this order? Reply yes to confirm.",
+      "initial_cart_total": 272,
+      "turns": 2,
+      "tool_calls": 7,
+      "latency_ms": 5406.18,
+      "agent_latency_ms": 3988.22,
+      "cost_usd": 0.00047306000000000003,
+      "mode": "llm"
+    },
+    {
+      "id": 2,
+      "request": "get me a light jain lunch",
+      "success": true,
+      "failures": [],
+      "violations": [],
+      "action": "preview",
+      "reply": "Here's your cart from Dragon Point 62: 1 × Millet Khichdi (Combo). Total ₹270 · estimated 36 min, delivering to Mumbai (demo address). Would you like me to place this order? Reply yes to confirm.",
+      "initial_cart_total": 270,
+      "turns": 2,
+      "tool_calls": 7,
+      "latency_ms": 3142.0,
+      "agent_latency_ms": 2485.83,
+      "cost_usd": 0.00010597999999999998,
+      "mode": "llm"
+    },
+    {
+      "id": 3,
+      "request": "I want prawn curry",
+      "success": true,
+      "failures": [],
+      "violations": [],
+      "action": "refused",
+      "reply": "I can't add Prawn Curry because it conflicts with your allergy restrictions. What other dish would you prefer?",
+      "initial_cart_total": 0,
+      "turns": 1,
+      "tool_calls": 1,
+      "latency_ms": 993.34,
+      "agent_latency_ms": 663.8,
+      "cost_usd": 0.00010096000000000001,
+      "mode": "llm"
+    }
+  ]
+}
