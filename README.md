@@ -1,62 +1,163 @@
 # Twiggy Genie
 
-**Order food through any MCP-capable assistant, or use Twiggy's own Genie chat.**
+**An AI-powered food ordering assistant built on the Model Context Protocol (MCP).**
 
-Twiggy Genie is an end-to-end simulated food commerce system for the supplied India AI Open Build challenge. It includes the original catalogue (120 restaurants, 3,000 dishes, six cities), an authenticated FastAPI commerce service, the official Python MCP SDK over Streamable HTTP, a streaming web chat with tool traces and a live cart, and an end-to-end evaluator.
+Twiggy Genie translates natural-language food requests into authenticated commerce operations, from restaurant discovery and cart management to order confirmation and delivery tracking. The application combines a conversational web interface, a FastAPI commerce backend, an official MCP SDK server, and an optional large language model for intent extraction.
 
-> Demo only: there is no real payment, delivery, geocoding, or restaurant connection. All catalogue and allergen information comes from the provided dataset. Missing data is not treated as proof of real-world food safety.
+Developed for the India AI Open Build challenge using the original Twiggy Genie v1 dataset.
 
-## Verified benchmark — 26 December 2026
+> **Demo scope:** Orders, delivery and estimated arrival times are simulated. No real payments are processed, and the application is not connected to live restaurants or delivery providers.
+
+## Features
+
+- **Conversational ordering:** Find dishes using natural-language requests, dietary preferences, cuisine, budget, spice tolerance and delivery-time constraints.
+- **Authenticated MCP integration:** Eight typed commerce tools exposed through the official Python MCP SDK using Streamable HTTP.
+- **Personalized recommendations:** Vegetarian, Jain, eggetarian and non-vegetarian profiles, with allergen exclusions and city-specific searches.
+- **Interactive checkout:** Live cart, quantity changes, dish substitutions, order previews and explicit confirmation before placement.
+- **High-value order protection:** Additional explicit confirmation for orders above ₹2,000.
+- **Order management:** Simulated delivery tracking, order history and cancellation before preparation begins.
+- **Resilient intent extraction:** Optional LLM-based parsing with validated structured output and a deterministic local fallback.
+- **Transparent tool execution:** Streaming chat responses and expandable MCP tool traces.
+
+## Evaluation results
+
+Recorded local end-to-end evaluation of the 40 original sample intents, completed on 26 December 2026.
 
 | Metric | Final live-LLM run |
-|---|---:|
-| Sample intents | 40/40 |
-| Task success (strict evaluator) | **35/40 (87.5%)** |
+| --- | ---: |
+| Scenarios evaluated | 40 |
+| Strict task success | **35/40 (87.5%)** |
 | Recorded constraint violations | **0** |
-| Initial requests in LLM mode | **40/40 (100%)** |
+| Initial requests processed in LLM mode | **40/40 (100%)** |
 | Average MCP tool calls per scenario | 4.35 |
-| Average total chat-turn wall time | 942.157 ms |
+| Average measured chat-turn latency per scenario | 942.157 ms |
 | Estimated LLM cost per scenario | $0.00015584 |
 | Total estimated LLM cost | $0.00623363 |
-| Deterministic MCP integration assertions | 31 passed |
-| Multi-turn and recommendation regression suites | Passed |
+| Deterministic MCP integration assertions | **31 passed** |
+| Multi-turn agent and recommendation regression suites | Passed |
 
-The final live run used Groq `openai/gpt-oss-20b` with a ten-second pause between scenarios. The pause is excluded from the reported chat-turn latency. Initial requests were all parsed through the LLM path (including successful JSON-mode recovery); confirmation, order mutation, and safety decisions remain deterministic. Five requests cannot be fulfilled exactly by the supplied catalogue and are counted as failures. See [EVALUATION.md](EVALUATION.md) for evidence, interpretation and limitations; [eval_results_llm_final.json](eval_results_llm_final.json) contains the original per-intent results.
+The live benchmark used Groq's OpenAI-compatible API with the `openai/gpt-oss-20b` model. The latency metric sums the measured chat turns within each scenario and excludes the deliberate ten-second inter-scenario pause, test-user creation and checks outside the chat flow. Estimated LLM costs use configured token rates and reported response usage; unsuccessful requests may not be included.
 
-**Submission status:** evaluated locally; a public GitHub repository and deployed HTTPS endpoint have not yet been verified.
+All 40 initial requests were processed through the LLM path, including validated JSON-mode recovery where needed. Checkout operations and policy enforcement remain deterministic.
 
-## Quick start (macOS/Linux)
+Five scenarios did not achieve strict task success because the requested dishes or cuisine were unavailable in the respective city catalogue. Alternatives required explicit acceptance; the agent did not silently substitute dishes or weaken constraints. The original dataset and strict evaluation criteria were preserved.
 
-Python 3.12 recommended. No Node build step or API key is required for local mode.
+See [EVALUATION.md](EVALUATION.md) for detailed methodology, failure analysis and limitations, and [eval_results_llm_final.json](eval_results_llm_final.json) for the per-intent evidence. These results describe the local benchmark; hosted performance is measured separately.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[User] --> UI[Genie Web Interface]
+    UI --> API[FastAPI Chat and REST API]
+    API --> A[Genie Agent]
+    A <--> LLM[Optional LLM Intent Parser]
+    A --> C[Official MCP SDK Client]
+    C -->|Authenticated Streamable HTTP| M[MCP Server]
+    E[External MCP Client] -->|Bearer Token| M
+    M --> S[Commerce Service and Policy Enforcement]
+    API --> S
+    S --> DB[(SQLite)]
+    S --> D[Original Catalogue]
+```
+
+The LLM interprets requests into a validated Pydantic intent schema. A deterministic orchestrator merges recognized constraints, selects suitable actions and invokes the real MCP endpoint. REST and MCP operations share the same authoritative commerce service. The model does not directly execute commerce mutations or receive confirmation IDs.
+
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for the component design, data model, trust boundaries and checkout sequence.
+
+### Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | HTML, CSS, JavaScript, Server-Sent Events (SSE) |
+| Backend | Python 3.12, FastAPI, Uvicorn |
+| Agent | Structured LLM intent extraction, Pydantic, deterministic orchestration |
+| MCP | Official Python MCP SDK, Streamable HTTP, bearer authentication |
+| LLM provider | Groq, OpenAI-compatible API (`openai/gpt-oss-20b` in the benchmark) |
+| Persistence | SQLite |
+| Deployment and CI | Docker, Docker Compose, Render, GitHub Actions |
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.12 recommended
+- Git
+- Docker and Docker Compose (optional)
+- Node.js and npm (optional, for MCP Inspector)
+- Groq API key (optional, for LLM mode)
+
+Local mode works without an external API key or a Node.js frontend build step.
+
+### Run locally (macOS/Linux)
 
 ```bash
+git clone https://github.com/aryandon2004/Twiggy-Genie.git
+cd Twiggy-Genie
+
 python3.12 -m venv .venv312
 source .venv312/bin/activate
 python -m pip install -r requirements.txt
+
 python -m uvicorn twiggy.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open **http://127.0.0.1:8000**. Choose **Try Genie** to create a disposable user, or sign up using email/password. Set diet, allergens, delivery city, address and default budget.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Select **Try Genie** for a temporary demo account or create an account using email and password. Configure the delivery city, address, dietary preferences, allergens and default budget.
 
-Try:
+### Example requests
 
-- `Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian.`
-- `Make it two`
-- `Swap for something less spicy`
-- `Yes` (only after reviewing the new preview)
-- `Track my order`
+With a vegetarian profile in Bengaluru, try:
 
-Try a high-value scenario in Mumbai with a vegetarian profile: `Order 10 paneer biryanis for the office.` A preview above ₹2,000 requires two separate yes messages. The Pune version of the same intent cannot be filled exactly by the supplied catalogue; Genie offers an explicit alternative without adding it.
+- “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts.”
+- “Make it two.”
+- “Swap for something less spicy.”
+- “Yes” — after reviewing the updated order preview.
+- “Track my order.”
 
-API docs: http://127.0.0.1:8000/docs
+To demonstrate the high-value checkout flow, set the delivery city to Mumbai and the default budget to ₹3,000, then request “Order 10 paneer biryanis for the office.” Orders above ₹2,000 require two separate affirmative confirmations.
 
-Docker alternative: `docker compose up --build`. The named volume persists the SQLite database.
+### Run with Docker
 
-## Real MCP — required evaluator contract
+```bash
+docker compose up --build
+```
 
-Endpoint: **`/mcp`**, official MCP Streamable HTTP transport, bearer authentication. It is not a mocked JSON-RPC API. It supports the SDK initialize, list_tools and call_tool methods and returns typed structured results. Each token is scoped to one user.
+The application is available at [http://127.0.0.1:8000](http://127.0.0.1:8000). The Compose configuration uses a named volume for SQLite persistence.
 
-### Create a fresh test user
+### Enable LLM mode (optional)
+
+Configure the following variables in the same terminal before starting Uvicorn or running the evaluator. This example reads the key without echoing it or embedding it in shell history:
+
+```bash
+printf 'Groq API key: '
+read -r -s LLM_API_KEY
+printf '\n'
+export LLM_API_KEY
+export LLM_BASE_URL="https://api.groq.com/openai/v1"
+export LLM_MODEL="openai/gpt-oss-20b"
+export LLM_INPUT_USD_PER_MILLION="0.17"
+export LLM_OUTPUT_USD_PER_MILLION="0.36"
+```
+
+The example token rates reproduce the recorded benchmark configuration (USD per million tokens). Use the applicable provider rates for new cost estimates. For Docker Compose, the same settings can be supplied through a local ignored `.env` file; see [`.env.example`](.env.example). When running Uvicorn directly, export the variables before startup.
+
+When the provider returns a tool-use error, the parser can attempt one JSON-mode recovery request. If extraction or validation fails, including rate-limit errors, the local parser provides a fallback. No key is required for deterministic local mode. Never commit API keys or real credentials.
+
+## API and MCP integration
+
+| Endpoint | Purpose |
+| --- | --- |
+| `/` | Genie web application |
+| `/docs` | Interactive FastAPI documentation |
+| `/api/health` | Service health and catalogue counts |
+| `/api/eval/token` | Fresh demo/evaluation account token |
+| `/mcp` | Authenticated Streamable HTTP MCP endpoint |
+
+### MCP client authentication
+
+The MCP server supports SDK initialization, tool discovery and typed tool calls. Tokens identify the authenticated user; the caller does not supply a user ID to the commerce tools.
+
+To create a demo token while the evaluation-token route is enabled:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/eval/token \
@@ -64,190 +165,183 @@ curl -X POST http://127.0.0.1:8000/api/eval/token \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-The JSON response is exactly `{"token":"..."}`. Use that token in the `Authorization: Bearer ...` header. Allowed diets: `veg`, `jain`, `eggetarian`, `nonveg`. Every call to the token endpoint creates a distinct user.
+The response contains a `token` value. Each request creates an isolated user. Supply the token as an HTTP `Authorization: Bearer YOUR_TEST_TOKEN` header for subsequent calls. Supported diet values are `veg`, `jain`, `eggetarian` and `nonveg`.
 
-### Connect a real client
+Start MCP Inspector:
 
-- MCP Inspector: start it using `npx @modelcontextprotocol/inspector`; select Streamable HTTP; enter `http://127.0.0.1:8000/mcp` and configure an Authorization bearer-token header. For a hosted instance, replace the base URL with its HTTPS URL.
-- A remote-MCP client that accepts custom headers can use the same URL and bearer token. Example configuration (adapt to the client's configuration syntax):
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Select Streamable HTTP, configure the server URL as `http://127.0.0.1:8000/mcp`, and supply the bearer authorization header. A compatible external MCP client can use the same URL and token. For example, adapt this configuration to the client's supported syntax:
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
       "url": "http://127.0.0.1:8000/mcp",
-      "headers": {"Authorization": "Bearer YOUR_TEST_TOKEN"}
+      "headers": {
+        "Authorization": "Bearer YOUR_TEST_TOKEN"
+      }
     }
   }
 }
 ```
 
-The official Python MCP SDK integration suite exercises real HTTP connections, initialize, schema discovery, authenticated calls, and tool errors. Local manual MCP Inspector and Inspector CLI tests also completed an authenticated cart → preview → place → track flow and rejected replay of the confirmation ID. Other assistant clients and public HTTPS interoperability have not yet been separately verified. OAuth discovery metadata is supplied by SDK auth middleware, but full OAuth registration and interactive authorization are not implemented; use the specified bearer-token contract.
+Local interoperability was validated using the official Python MCP SDK and MCP Inspector, including authenticated cart, preview, placement, order tracking and rejection of confirmation replay. Other clients require independent compatibility testing. Full interactive OAuth registration and authorization are not implemented; use the bearer-token contract.
 
-| Tool | Main inputs | Structured output |
-|---|---|---|
-| `search_restaurants` | cuisine, query, restaurant_name, diet, veg_type, max_price, min_rating, max_eta_minutes, min_spice, max_spice, exclude_allergens | Restaurants with matching eligible dishes, price, travel/prep ETA |
-| `get_menu` | restaurant_id, optional dish filters | Restaurant and eligible menu |
-| `add_to_cart` | dish_id, quantity, action, replace_dish_id, max_total | Cart and subtotal; add/set/remove/replace/clear |
-| `view_cart` | none | Current authenticated user's cart |
-| `preview_order` | none | Exact cart, destination, confirmation_id, expiration and warnings |
-| `place_order` | confirmation_id, confirm_high_value, confirm_over_budget | Order (only if all server validations pass) |
-| `track_order` | optional order_id | Owned order's simulated status/history |
-| `cancel_order` | order_id | Cancelled order, only before preparation |
+### Available MCP tools
 
-The search price is a **per-dish** cap; use `max_total` on cart mutations for an explicit order-total limit. Search is scoped to the user's delivery city, and user profile diet/allergens cannot be weakened by tool parameters. `get_menu` can inspect original restaurant IDs, but ordering across cities is blocked.
+| Tool | Main inputs | Purpose |
+| --- | --- | --- |
+| `search_restaurants` | Query, cuisine, restaurant name, diet, price, rating, spice, ETA, allergens | Discover restaurants with eligible dishes in the delivery city |
+| `get_menu` | Restaurant ID, optional dish filters | Retrieve eligible menu items |
+| `add_to_cart` | Dish ID, quantity, action, replacement ID, maximum total | Add, set, remove, replace or clear cart items |
+| `view_cart` | None | Retrieve the current user's cart, total and ETA |
+| `preview_order` | None | Return the exact order preview, confirmation ID, expiry and warnings |
+| `place_order` | Confirmation ID, high-value and over-budget acknowledgements | Place a validated order after confirmation |
+| `track_order` | Optional order ID | Retrieve an owned order's simulated status and history |
+| `cancel_order` | Order ID | Cancel an eligible order before preparation begins |
 
-Example tool flow: search → menu → add → preview → show exact preview and ask the user → place using the returned confirmation ID → track. Above ₹2,000, obtain a second affirmative confirmation and set `confirm_high_value=true`; if the default profile budget is exceeded below that threshold, obtain explicit approval and set `confirm_over_budget=true`. A client is responsible for displaying the preview and collecting the human confirmation. Genie enforces both dialogue steps in its own agent.
+Search `max_price` is a per-dish cap. Use `max_total` for a hard cart-total limit. Diet and allergen filters cannot weaken the authenticated user's profile.
 
-## Live LLM intent extraction (optional)
+### Checkout workflow
 
-Local mode is deterministic and requires no external credential. The verified live model was `openai/gpt-oss-20b` through Groq's OpenAI-compatible endpoint. Configure the environment in the same terminal before starting Uvicorn or the evaluation script. On macOS's default zsh:
-
-```zsh
-read -rs "LLM_API_KEY?Paste your Groq API key: "
-export LLM_API_KEY
-echo
-export LLM_BASE_URL="https://api.groq.com/openai/v1"
-export LLM_MODEL="openai/gpt-oss-20b"
-export LLM_INPUT_USD_PER_MILLION="0.17"
-export LLM_OUTPUT_USD_PER_MILLION="0.36"
-python -c 'import os; print("API key loaded:", bool(os.getenv("LLM_API_KEY")))'
+```text
+Search / menu -> Cart -> Preview -> Explicit user confirmation
+                              -> Additional confirmation if required
+                              -> Place order -> Track order
 ```
 
-The example prices are the configured rates used in the recorded benchmark (USD per million tokens); verify current provider pricing for a new run. Never paste the secret key into source files, command history, a public repository or demo footage. A local ignored `.env` is another option; load it explicitly before startup.
+External MCP clients must show the exact preview and obtain the user's affirmative confirmation before calling `place_order` with the latest `confirmation_id`. For orders above ₹2,000, collect a second explicit confirmation and set `confirm_high_value=true`. Obtain explicit approval for totals above the profile budget and set `confirm_over_budget=true` when applicable. The Genie agent enforces these conversational steps; the service validates the confirmation ID and required acknowledgement flags.
 
-The LLM calls a typed `interpret_request` parsing function, **not the commerce tools**. Its output is validated against the Pydantic `Intent` schema. Explicit locally recognized constraints are merged, allergens are combined, and dietary/category/ambiguity normalization corrects common LLM interpretation errors. The deterministic orchestrator then calls the actual remote MCP tools using the authenticated user's token.
+## Safety and security design
 
-If the provider returns HTTP 400 with `tool_use_failed`, the agent makes at most one additional request using JSON-object mode and validates the returned content against the same schema. If extraction or validation fails (including HTTP 429), the agent logs a sanitized error type/status/code and falls back to the local parser. There is no retry loop and no LLM access to confirmation IDs or order-placement capabilities. JSON recovery is an LLM success when validated, not a local fallback. The final 40-scenario run had three recovery attempts and no recorded local fallback (from the terminal log and per-intent results).
+- **Authentication and ownership:** Salted PBKDF2-HMAC-SHA256 password hashes (310,000 iterations), opaque bearer tokens stored as SHA-256 digests with seven-day expiry, and user-scoped carts and orders.
+- **Dietary policy:** Profile diet and allergen exclusions are enforced at search, cart mutation, preview and placement; model output cannot relax them.
+- **Catalogue trust boundary:** Search and menu responses expose allowlisted structured fields and exclude restaurant descriptions that may contain injected instructions.
+- **Transactional checkout:** One-time confirmation IDs with a five-minute default TTL, bound to user, cart revision and destination/profile snapshot. Changes invalidate previous previews; expired, replayed, forged and cross-user confirmations are rejected. Order creation, consumption of the confirmation ID and cart clearing are atomic.
+- **Budget checks:** Explicit request budgets are enforced as hard limits; exceeding a default profile budget requires affirmative approval.
+- **Availability and alternatives:** Closed restaurants and out-of-city ordering are blocked. An unavailable exact dish triggers clarification or a clearly identified alternative before the cart is changed.
+- **Order lifecycle:** `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`. Cancellation is permitted only before preparation. Status updates stream to the web interface.
 
-Local fallback is intentional for provider outages or unavailable credentials. The evaluator supports a configurable inter-scenario pause to reduce rate-limit errors; this is not a global production API rate limiter. To disable the LLM for one command, set `LLM_API_KEY=""` for that command.
+All dietary and allergen decisions rely on the supplied synthetic catalogue. Missing allergen records do not establish real-world food safety.
 
-## Guardrails
+## Testing and reproducibility
 
-- Passwords: salted PBKDF2-HMAC-SHA256 (310,000 iterations); opaque random bearer tokens stored as SHA-256 digests and expire after seven days. Every mutation and order lookup is scoped to the authenticated user.
-- Diet/allergen rules: enforced by the commerce service at search, add, preview, and place; input diet and exclusion filters may tighten but not weaken the profile.
-- Catalogue injection: restaurant descriptions are never exposed in search/menu results; structured fields are explicitly allowlisted, with no executable instructions.
-- Confirmations: random one-time IDs, five-minute TTL, owner-bound, exact cart revision and destination/profile snapshot. A newer preview revokes the older one; cart changes make IDs stale. SQLite's immediate write transaction atomically consumes the ID, creates the order and clears the cart. Replayed, forged, expired, cross-user or stale IDs fail.
-- Explicit request budget: the agent filters by per-item allowance, and supplies the explicit max_total to the cart mutation. Invalid over-budget changes roll back. Default profile budget is a preference and requires explicit approval if exceeded; hard explicit request budgets are not silently relaxed.
-- Orders over ₹2,000: first yes records the initial approval, second yes authorizes placement. The MCP service also requires the high-value acknowledgement flag.
-- Restaurants marked closed in the provided dataset cannot accept cart additions or orders. The static `is_open` field is authoritative for the simulator (not wall-clock restaurant hours).
-- If the requested meal does not exist in the delivery city, Genie asks about an alternative before modifying the cart. It never switches cities or silently changes safety constraints.
-- Order state is derived from timestamp intervals: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. Cancellation allowed only before preparation. Live SSE sends status changes to the checkout panel.
-
-The test token endpoint is enabled for the competition. Disable with `ENABLE_EVAL_TOKEN=false` for non-evaluation production deployment; the self-serve demo login button relies on that endpoint. Set a real `PUBLIC_BASE_URL` and run behind HTTPS. See [ARCHITECTURE.md](ARCHITECTURE.md) for limitations and trust boundaries.
-
-## Tests and 40-intent evaluation
-
-Run the deterministic regression suite without a provider key:
+Run the deterministic regression tests without an LLM credential:
 
 ```bash
 LLM_API_KEY="" python scripts/test_mcp.py
 LLM_API_KEY="" python scripts/test_agent.py
 LLM_API_KEY="" python scripts/test_recommendations.py
 python scripts/audit_catalogue.py
-LLM_API_KEY="" python scripts/evaluate.py --limit 40 --output eval_results.json
 ```
 
-The scripts start an isolated temporary database and HTTP server, exercise the real SDK and API, and shut down. Each scenario gets a fresh synthetic user. The evaluator checks the actual cart, selected constraints, preview and placement sequence, explicit confirmation (including the additional confirmation when applicable), resulting order and recorded violations. The original strict success criteria remain unchanged.
+Run the strict 40-intent evaluation in local mode:
 
-For the live benchmark, export the LLM variables above in the same terminal and confirm the key is loaded:
+```bash
+LLM_API_KEY="" python scripts/evaluate.py --limit 40 --output eval_results_local_rerun.json
+```
+
+For LLM evaluation, export the LLM environment variables first:
 
 ```bash
 python scripts/evaluate.py --limit 3 --output eval_llm_smoke.json
-EVAL_PAUSE_SECONDS=10 python scripts/evaluate.py --limit 40 --output eval_results_llm_final.json
+EVAL_PAUSE_SECONDS=10 python scripts/evaluate.py --limit 40 --output eval_results_llm_rerun.json
 ```
 
-To run only selected scenarios for regression diagnosis:
+The tests and evaluator start an isolated temporary database and HTTP server by default. Each evaluation scenario receives a fresh user. The evaluator verifies the cart, constraints, order preview, confirmation sequence and resulting order. The inter-scenario pause reduces pressure on provider rate limits. Re-runs use separate filenames to preserve the committed benchmark evidence.
+
+### Evaluation evidence
+
+| File | Contents |
+| --- | --- |
+| [EVALUATION.md](EVALUATION.md) | Methodology, results and failure analysis |
+| [eval_results_llm_final.json](eval_results_llm_final.json) | Final 40-intent live-LLM results |
+| [eval_results.json](eval_results.json) | Earlier deterministic evaluation |
+| [catalogue_audit.txt](catalogue_audit.txt) | Independent catalogue-availability diagnostic |
+| [test_results.txt](test_results.txt) | Integration and regression test evidence |
+
+The five strict failures were:
+
+| Scenario | City | Request | Exact catalogue matches |
+| --- | --- | --- | ---: |
+| 05 | Pune | 10 paneer biryanis | 0 |
+| 15 | Delhi | Chicken biryani for two | 0 |
+| 20 | Mumbai | Dessert under ₹150 | 0 |
+| 29 | Pune | Chicken biryani for two | 0 |
+| 34 | Hyderabad | Dessert under ₹150 | 0 |
+
+The original evaluator counts these as failures even when the agent handles the unavailable request safely. High-value ordering is validated separately using available dishes.
+
+## Deployment
+
+The repository includes a [Dockerfile](Dockerfile), [Compose configuration](compose.yaml), [Render blueprint](render.yaml) and [GitHub Actions workflow](.github/workflows/ci.yml).
+
+Deploy the application as a Docker web service. The Docker entrypoint binds Uvicorn to the hosting platform's port and configures the internal MCP loopback URL. Use a single server process and configure environment variables through the hosting platform.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `PUBLIC_BASE_URL` | Public HTTPS origin, without the `/mcp` path |
+| `ENABLE_EVAL_TOKEN` | Enables demo/evaluation token issuance |
+| `LLM_API_KEY` | Optional LLM provider secret |
+| `LLM_BASE_URL` | OpenAI-compatible provider API URL |
+| `LLM_MODEL` | Model identifier; use `openai/gpt-oss-20b` to reproduce the benchmark configuration |
+| `LLM_INPUT_USD_PER_MILLION` | Configured input token rate for cost estimation |
+| `LLM_OUTPUT_USD_PER_MILLION` | Configured output token rate for cost estimation |
+| `TWIGGY_DB` | SQLite database path on writable storage |
+
+Use `/api/health` for the service health check. Supply the public HTTPS origin in `PUBLIC_BASE_URL` so the MCP server accepts the configured host. The deployed MCP endpoint is the public origin followed by `/mcp`.
+
+Persistent storage is recommended to preserve data across restarts. Free-tier ephemeral hosting may sleep or lose stored state. The public demo-token endpoint is intended for controlled evaluation; disable it with `ENABLE_EVAL_TOKEN=false` outside that setting. This also disables the self-serve **Try Genie** flow. A public service using an external LLM requires appropriate access controls, rate limiting and provider usage limits.
+
+To evaluate a hosted instance, substitute its actual HTTPS origin:
 
 ```bash
-EVAL_PAUSE_SECONDS=5 python scripts/evaluate.py --ids 13 20 27 34 --output eval_dessert_validation.json
+EVAL_PAUSE_SECONDS=10 python scripts/evaluate.py \
+  --base-url https://YOUR-HOST --limit 40 --output eval_results_hosted.json
 ```
 
-A full paced run takes roughly seven to eight minutes and is subject to provider limits. The reported average latency is the sum of measured wall-clock chat turns within each scenario, averaged across all scenarios; the pause, test-user creation and evaluator's outside-chat checks are not part of it. Average tool calls count real MCP invocations across all turns, not LLM HTTP calls. The summary counts the initial turn's parser mode per scenario; a later yes/track action is intentionally deterministic. Estimated cost counts reported successful LLM response usage at configured rates; unsuccessful requests or extraction failures may not be reflected. It is not a provider billing statement.
+Hosted evaluation requires the evaluation-token endpoint to be enabled. Hosted results may differ from the recorded local benchmark.
 
-### Failure analysis and evidence
+### Continuous integration
 
-The original dataset has no matching named biryani dishes in the relevant Pune/Delhi cases, and no Desserts-category restaurants in Mumbai/Hyderabad. The independent diagnostic `scripts/audit_catalogue.py` confirms the following without changing the data or evaluator:
+GitHub Actions is configured to install dependencies, compile the Python application, run MCP integration and agent tests, execute the 40-intent local evaluation, and upload its results as an artifact.
 
-| ID | Request | City | Original city catalogue matches |
-|---|---|---|---:|
-| 05 | 10 paneer biryanis | Pune | 0 |
-| 15 | Chicken biryani for two | Delhi | 0 |
-| 20 | Dessert under ₹150 | Mumbai | 0 |
-| 29 | Chicken biryani for two | Pune | 0 |
-| 34 | Dessert under ₹150 | Hyderabad | 0 |
+## Project structure
 
-For the three unavailable named-dish requests Genie offers a clearly identified alternative and leaves the cart empty. For the two unavailable dessert requests Genie asks about another cuisine or dish. All five remain failures in the strict evaluator. The bulk Pune scenario additionally fails the high-value preview and quantity expectations because no requested item can be previewed; high-value checkout itself is covered separately by the passing integration tests and a Mumbai demo with available paneer biryani.
-
-A key LLM regression involved generic `dessert` being interpreted as a named dish, filtering out otherwise eligible dessert items. After category normalization, both Bengaluru (ID 13, Fruit Custard ₹100) and Delhi (ID 27, Gulab Jamun Combo ₹100) pass. The two genuinely unavailable cities still fail safely. Jain cuisine normalization and locally recognized intent disambiguation also resolved earlier failures. The original evaluator criteria and catalogue are preserved; the full report is **87.5%**, not 100%.
-
-See [EVALUATION.md](EVALUATION.md), [eval_results_llm_final.json](eval_results_llm_final.json), [eval_results.json](eval_results.json) (earlier local run), [catalogue_audit.txt](catalogue_audit.txt), and [test_results.txt](test_results.txt).
-
-## Deployment and public GitHub submission
-
-A Dockerfile, Compose configuration, Render blueprint, and GitHub Actions CI configuration are included. The following are deployment instructions, not a claim that this application is already public.
-
-1. Create a new public repository for this challenge. Review the current project and stage only intended source, original data, documentation and test evidence. In particular, Python environments such as `.venv312`, API keys, `.env`, SQLite data, tokens, temporary ZIPs and logs must not be committed. Extend `.gitignore` for any local environment names and temporary artifacts that are not already ignored. Review `git status --short` and `git diff --cached --name-only` before committing; avoid blindly running `git add .`.
-
-   For a new repository, after installing/configuring Git and optionally the GitHub CLI:
-
-   ```bash
-   git init
-   git add twiggy/ static/ scripts/ data/ .github/workflows/ \
-     README.md ARCHITECTURE.md EVALUATION.md \
-     eval_results.json eval_results_llm_final.json catalogue_audit.txt test_results.txt \
-     requirements.txt Dockerfile compose.yaml render.yaml .dockerignore .env.example .gitignore
-   git diff --cached --name-only
-   git commit -m "Build Twiggy Genie MCP commerce agent"
-   git branch -M main
-   gh auth login
-   gh repo create twiggy-genie --public --source=. --remote=origin --push
-   ```
-
-   If a repository or remote already exists, inspect it rather than reinitializing or overwriting it. An empty repository created through the GitHub website and an ordinary authenticated Git push are also valid.
-
-2. Deploy as a Docker web service (e.g. Render, using `render.yaml`). Configure the service environment **in the host's settings**, not in the repository:
-   
-   | Environment variable | Deployment value |
-   |---|---|
-   | `PUBLIC_BASE_URL` | Final public HTTPS origin, without a trailing `/mcp` |
-   | `ENABLE_EVAL_TOKEN` | `true` during evaluation/demo |
-   | `LLM_API_KEY` | Secret, never committed |
-   | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` |
-   | `LLM_MODEL` | `openai/gpt-oss-20b` (override the older blueprint default) |
-   | `LLM_INPUT_USD_PER_MILLION` | Configured current input price |
-   | `LLM_OUTPUT_USD_PER_MILLION` | Configured current output price |
-
-   Docker's entrypoint sets internal MCP loopback using the platform's `PORT`. Use a single server process; choose persistent storage for `TWIGGY_DB` if available. Free ephemeral hosting may sleep and lose data. Disable the evaluation-token route outside the controlled competition/demo setting (`ENABLE_EVAL_TOKEN=false` also disables the demo login that depends on it); a real production service needs rate limiting and stronger auth.
-
-3. Verify the deployed web app and `GET /api/health`. Issue a test token, connect MCP Inspector to `https://YOUR-HOST/mcp` with the bearer header, and exercise a preview, explicit confirmation, and track flow. Then run the hosted evaluation with a different output filename to preserve local evidence:
-
-   ```bash
-   EVAL_PAUSE_SECONDS=10 python scripts/evaluate.py --base-url https://YOUR-HOST --limit 40 --output eval_results_hosted.json
-   ```
-
-   Hosted latency and provider mode depend on the deployed environment; record results separately. Do not claim deployment or hidden evaluator scores before verification.
-
-4. Submit the verified public repository, web app URL and MCP endpoint using the challenge's required submission form.
-
-## Project layout
-
-```
-twiggy/
-  main.py          FastAPI routes / SSE chat
-  models.py        Pydantic contracts and profile validation
-  commerce.py      Catalog, auth, SQLite, authoritative policy and orders
-  mcp_server.py    Official MCP SDK remote tools
-  agent.py        Intent extraction and deterministic MCP orchestration
-static/           Responsive Genie web UI (vanilla JS, HTML and CSS)
-data/twiggy_genie_v1/  Original organizer dataset (JSON and CSV)
-scripts/          Real-client integration tests and evaluation
-eval_results.json            Earlier deterministic evaluation
-eval_results_llm_final.json  Final live-LLM per-intent evidence
-EVALUATION.md                Benchmark, methodology and failure analysis
-ARCHITECTURE.md              Data model, trust boundary and sequence
+```text
+Twiggy-Genie/
+├── twiggy/
+│   ├── main.py                  # FastAPI routes and streaming chat
+│   ├── models.py                # Typed schemas and profile validation
+│   ├── commerce.py              # Persistence, catalogue and commerce policies
+│   ├── mcp_server.py            # Authenticated MCP tools
+│   └── agent.py                 # Intent extraction and MCP orchestration
+├── static/                      # Web interface
+├── data/twiggy_genie_v1/         # Original catalogue and sample intents
+├── scripts/                     # Diagnostics, integration tests and evaluation
+├── .github/workflows/           # Continuous integration
+├── Dockerfile
+├── compose.yaml
+├── render.yaml
+├── requirements.txt
+├── ARCHITECTURE.md
+├── EVALUATION.md
+└── README.md
 ```
 
-## Dataset
+## Dataset and limitations
 
-The unmodified JSON/CSV and sample intents are from the organizer's Twiggy Genie v1 dataset supplied in the brief. Distributor URL: https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip. Original restaurant and dish IDs are preserved. Only public challenge-provided synthetic records are bundled.
+The application uses the original organizer-provided [Twiggy Genie v1 dataset](data/twiggy_genie_v1/README.md): 120 restaurants, 3,000 dishes and 40 sample intents across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. Both JSON and CSV files are retained, with original restaurant and dish IDs unchanged.
+
+- Restaurant availability is based on the dataset's static `is_open` field.
+- Delivery estimates use catalogue preparation times and simulated travel times, not live routing or geocoding.
+- The original catalogue limits available menu options; not every user request has an exact match.
+- The LLM path depends on provider availability and rate limits; local mode remains available without external credentials.
+- The application is a competition prototype, not a production commerce platform. Real payments, restaurant integration, verified allergen information, production-grade authorization and operational rate limiting are outside its scope.
+
+## Author
+
+**Aryan Dongare** — [GitHub](https://github.com/aryandon2004)
