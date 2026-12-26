@@ -1,0 +1,14 @@
+services:
+  twiggy:
+    build: .
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - twiggy_data:/app/var
+    environment:
+      PUBLIC_BASE_URL: http://127.0.0.1:8000
+      PORT: 8000
+volumes:
+  twiggy_data:

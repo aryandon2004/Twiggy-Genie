@@ -1,0 +1,16 @@
+.git
+.venv
+var
+.env
+__pycache__
+
+.venv*/
+venv*/
+.env.*
+*.sqlite*
+*.db*
+*.zip
+*.log
+.DS_Store
+.codex/
+upload/

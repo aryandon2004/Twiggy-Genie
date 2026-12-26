@@ -1,0 +1,65 @@
+# Python virtual environments
+.venv*/
+venv*/
+env/
+ENV/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Local databases and runtime storage
+var/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Testing and coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDE and operating system files
+.vscode/
+.idea/
+.codex/
+.DS_Store
+Thumbs.db
+
+# Logs, backups and temporary files
+*.log
+*.bak
+*.tmp
+*.zip
+*.tar.gz
+upload/
+
+# Intermediate evaluation artifacts
+/eval_llm_smoke.json
+/eval_dessert_validation.json
+/eval_results_llm*.json
+!/eval_results_llm_final.json
+/ci_eval_results.json
+
+# Node dependencies (if used later)
+node_modules/
+/eval_results_baseline.json

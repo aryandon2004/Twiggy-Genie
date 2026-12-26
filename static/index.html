@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie — food, your way</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-icon">✳</span><span>twiggy<span class="brand-accent">.</span><small>GENIE</small></span></a>
+    <div class="sidebar-content">
+      <div class="location"><span class="location-icon">⌖</span><div><small>DELIVERING TO</small><strong id="cityLabel">Choose your city</strong><span id="addressLabel">Set your profile</span></div><button class="icon" id="editProfile" title="Edit delivery profile">↗</button></div>
+      <button class="nav active" id="chatNav"><span>✧</span> Genie chat</button>
+      <button class="nav" id="ordersNav"><span>◷</span> My orders <span id="orderCount" class="pill hidden">0</span></button>
+      <div class="divider"></div>
+      <p class="nav-label">YOUR PREFERENCES</p>
+      <div id="prefs" class="prefs"><i>Sign in to personalize your food picks.</i></div>
+      <div class="safety"><span>✓</span><div><strong>Safe by design</strong><small>Diet and allergens are checked before every cart update.</small></div></div>
+    </div>
+    <div class="account"><span class="avatar" id="avatar">G</span><div><strong id="accountLabel">Guest</strong><small id="accountSub">Not signed in</small></div><button class="icon" id="accountBtn" title="Sign in or sign out">→</button></div>
+  </aside>
+  <main class="main">
+    <header><div><span class="eyebrow"><span class="online-dot"></span> YOUR AI FOOD COMPANION</span><h1>Genie <span class="spark">✦</span></h1></div><div class="header-tags"><span class="status-tag"><span class="online-dot"></span> MCP connected</span><button class="mobile-profile icon" id="mobileProfile">⚙</button></div></header>
+    <section id="chatView" class="chat-view">
+      <div id="messages" class="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">✦</div><p class="eyebrow welcome-eyebrow">GOOD FOOD, ZERO GUESSWORK</p>
+          <h2>What are you<br><em>craving today?</em></h2>
+          <p>Tell Genie what you'd like. I'll find the right dish, respect your preferences and get it ready to order.</p>
+          <div class="prompts">
+            <button class="prompt" data-prompt="Something spicy under ₹300, ready in 30 minutes"><span>🌶️</span><div><strong>Spicy & affordable</strong><small>Under ₹300 · 30 min</small></div><i>↗</i></button>
+            <button class="prompt" data-prompt="Find me a light healthy lunch"><span>🥗</span><div><strong>Something light</strong><small>A healthy lunch</small></div><i>↗</i></button>
+            <button class="prompt" data-prompt="A vegetarian dinner without dairy under ₹350"><span>🍲</span><div><strong>Veg dinner</strong><small>Dairy-free · under ₹350</small></div><i>↗</i></button>
+            <button class="prompt" data-prompt="A dessert under ₹150"><span>🍮</span><div><strong>Sweet tooth</strong><small>Dessert under ₹150</small></div><i>↗</i></button>
+          </div>
+        </div>
+      </div>
+      <div class="composer-wrap">
+        <div id="quickActions" class="quick-actions hidden"><button data-prompt="yes" class="confirm-btn">✓ Yes, order it</button><button data-prompt="make it two">Make it two</button><button data-prompt="swap for something less spicy">Less spicy</button></div>
+        <form id="composer" class="composer"><button type="button" class="mic icon" id="mic" aria-label="Voice input">🎙</button><textarea id="message" rows="1" placeholder="Ask Genie what to order..." aria-label="Message"></textarea><button type="submit" id="send" class="send" aria-label="Send message">↑</button></form>
+        <p class="disclaimer"><span>♢</span> Genie only places an order after your confirmation. Delivery ETA is simulated.</p>
+      </div>
+    </section>
+    <section id="ordersView" class="orders-view hidden"><div class="section-top"><h2>My orders</h2><p>Your orders and delivery progress.</p></div><div id="ordersList"></div></section>
+  </main>
+  <aside class="cart-panel">
+    <div class="cart-header"><div><span class="eyebrow">YOUR CHECKOUT</span><h2>My cart <span id="cartBadge">0</span></h2></div><span class="bag">♧</span></div>
+    <div id="cartContent" class="cart-content"></div>
+    <div id="cartFooter" class="cart-footer"></div>
+    <div id="trackCard" class="track-card hidden"></div>
+  </aside>
+</div>
+<dialog id="authDialog">
+ <button type="button" class="close" id="closeAuth" aria-label="Close">×</button>
+ <span class="brand-icon modal-icon">✳</span><h2 id="modalTitle">Make Genie yours.</h2><p id="modalDesc">Set the preferences that keep every order safe.</p>
+ <div class="auth-tabs" id="authTabs"><button class="active" id="demoTab">Try Genie</button><button id="signupTab">Sign up</button><button id="loginTab">Log in</button></div>
+ <form id="authForm">
+  <div id="credentials" class="hidden"><label>Email<input type="email" id="email" autocomplete="email"></label><label>Password<input type="password" id="password" autocomplete="current-password" minlength="8"></label></div>
+  <div id="profileFields">
+   <div class="form-row"><label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label><label>Diet<select id="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label></div>
+   <label>Delivery address<input id="address" placeholder="Apartment / street, optional"></label>
+   <label>Default budget (₹)<input type="number" id="budget" min="1" max="100000" value="500" required></label>
+   <label>Allergens (select all that apply)</label><div id="allergenOptions" class="allergens"></div>
+  </div>
+  <p class="form-error" id="formError"></p><button type="submit" class="primary" id="authSubmit">Start chatting</button>
+ </form>
+</dialog>
+<script src="/static/app.js"></script>
+</body></html>

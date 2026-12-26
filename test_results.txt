@@ -1,0 +1,47 @@
+Final deterministic regression results — 26 December 2026
+Developer-supplied terminal results (LLM_API_KEY empty).
+
+Official MCP SDK integration tests — local isolated HTTP server
+PASS missing bearer token rejected
+PASS invalid token rejected
+PASS signup works
+PASS login works
+PASS wrong password rejected
+PASS eight typed SDK tools
+PASS dataset original IDs preserved
+PASS diet forbidden in direct MCP call
+PASS allergen forbidden in direct MCP call
+PASS closed restaurant blocked
+PASS out-of-city cart mutation blocked
+PASS search returns matching dishes
+PASS all search constraints enforced
+PASS injected description not in MCP result
+PASS explicit budget violation rolls back
+PASS cart mutation
+PASS cart isolation
+PASS missing/forged confirmation rejected
+PASS confirmation is owner-bound
+PASS cart edit invalidates preview
+PASS valid confirmation creates order
+PASS confirmation replay blocked
+PASS order ownership enforced
+PASS profile-budget overage requires explicit approval
+PASS high-value preview flags extra confirmation
+PASS high-value place blocked without explicit second confirmation
+PASS cancellation during early lifecycle
+PASS expired confirmation rejected
+PASS simulator lifecycle reaches delivered
+PASS delivered order cannot cancel
+PASS Jain diet enforced
+31 assertions passed.
+
+Genie multi-turn HTTP/MCP suite
+PASS: quantity, swap, explicit confirmation, replay, high-value two-step, read-only alternative and acceptance
+
+Recommendation regression suite
+PASS: missing desserts never become unrelated savory items
+PASS: diet-conflicting named dish is refused explicitly
+PASS: relevant chicken alternative requires acceptance then separate checkout confirmation
+PASS: accepted Pune bulk alternative still requires two checkout confirmations
+PASS: missing named restaurant asks before suggesting another
+PASS: generic dinner prefers suitable meal over snack when available

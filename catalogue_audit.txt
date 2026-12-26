@@ -1,0 +1,11 @@
+ID  CITY         REQUEST                     CITY MATCH  OPEN+SAFE  WITH LIMIT
+05  Pune         10 × paneer biryani                  0          0           0
+08  Mumbai       2 × chicken biryani                 23         23          23
+13  Bengaluru    1 × Desserts                       125         76          36
+15  Delhi        2 × chicken biryani                  0          0           0
+20  Mumbai       1 × Desserts                         0          0           0
+22  Hyderabad    2 × chicken biryani                 24         20          20
+27  Delhi        1 × Desserts                       100         45          22
+29  Pune         2 × chicken biryani                  0          0           0
+34  Hyderabad    1 × Desserts                         0          0           0
+36  Chennai      2 × chicken biryani                 26         26          26
