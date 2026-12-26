@@ -12,7 +12,8 @@ def main(base):
         r2=send("make it two");assert r2["action"]=="preview" and r2["cart"]["items"][0]["quantity"]==2
         r3=send("swap for something less spicy");assert r3["action"]=="preview" and r3["cart"]["items"][0]["dish"]["spice_level"]<=2
         assert h.get(base+"/api/orders",headers={"Authorization":"Bearer "+token}).json()==[]
-        placed=send("yes");assert placed["action"]=="ordered"
+        placed = send("Yes, confirm my order.")
+        assert placed["action"] == "ordered"
         repeat=send("yes");assert repeat["action"]=="clarify"
         token2=new({"city":"Mumbai","diet":"veg","budget":400})
         high=send("order 10 paneer biryanis for the office",token2);assert high["cart"]["total"]>2000 and high["action"]=="preview",high

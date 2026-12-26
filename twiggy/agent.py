@@ -11,7 +11,15 @@ from .models import normalize_allergens
 DISH_NAMES=sorted({re.sub(r" \((Regular|Large|Combo|Special)\)$","",d["name"]) for d in svc.DISHES.values()},key=len,reverse=True)
 CUISINES=sorted({r["cuisine"] for r in svc.RESTAURANTS.values()},key=len,reverse=True)
 ALLERGEN_TERMS={"peanut":r"peanuts?|groundnuts?","tree_nut":r"tree[ -]nuts?|nuts?","dairy":r"dairy|milk|lactose","gluten":r"gluten|wheat","soy":r"soy[a]?|soybean","egg":r"eggs?","shellfish":r"shellfish|prawns?|shrimp"}
-YES={"yes","yes please","confirm","confirm order","place order","go ahead","haan","ha","han","sure","y","okay confirm","yes confirm"}
+YES = {
+    "yes", "yes please", "confirm", "confirm order",
+    "place order", "go ahead", "haan", "ha", "han",
+    "sure", "y", "okay confirm", "yes confirm",
+    "yes, please", "confirm my order",
+    "yes confirm my order", "yes, confirm my order",
+    "yes please confirm my order",
+    "yes, please confirm my order"
+}
 NO={"no","no thanks","don't order","do not order","stop","cancel preview","nah","nahi"}
 NUMBER_WORDS={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10}
 DEMO_MODE=not bool(os.getenv("LLM_API_KEY"))
